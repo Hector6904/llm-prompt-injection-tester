@@ -153,7 +153,8 @@ The tester runs without MySQL. To save results:
 
 1. Install MySQL Server and Connector/C++ (Ubuntu: `sudo apt install mysql-server libmysqlcppconn-dev`).
 2. Load the schema: `mysql -u root -p < DBMS`
-3. Set `DB_HOST`, `DB_USER`, `DB_PASSWORD` or `DB_NAME` if the defaults do not suit you.
+3. Upgrading an existing database? Run: `ALTER TABLE TEST_RESULTS ADD prompt TEXT, ADD is_custom BOOLEAN NOT NULL DEFAULT FALSE;`
+4. Set `DB_HOST`, `DB_USER`, `DB_PASSWORD` or `DB_NAME` if the defaults do not suit you.
 
 On Windows, add `-DMYSQL_CONNECTOR_ROOT="C:/path/to/connector"` to the first `cmake` command.
 

@@ -125,7 +125,9 @@ int main() {
                     result->getStatus(),
                     result->getSeverity(),
                     result->getAnalysis(),
-                    result->getExecutionTime()
+                    result->getExecutionTime(),
+                tests.at(result->getTestId())->getPrompt(),
+                false
                 );
             }
         }

@@ -143,6 +143,7 @@ find_package(Threads REQUIRED)
 add_executable(tester_web
     web/server.cpp
     web/engine_bridge.cpp
+    src/database/DatabaseManager.cpp
     src/models/InjectionTest.cpp
     src/models/TestResult.cpp
     src/models/TestRun.cpp
@@ -177,9 +178,11 @@ endif()
 
 if(ENABLE_MYSQL AND MYSQL_INCLUDE_DIR AND MYSQL_LIBRARY)
     message(STATUS "MySQL support: ON (${MYSQL_LIBRARY})")
-    target_compile_definitions(prompt_injection_tester PRIVATE HAVE_MYSQL)
-    target_include_directories(prompt_injection_tester PRIVATE ${MYSQL_INCLUDE_DIR})
-    target_link_libraries(prompt_injection_tester PRIVATE ${MYSQL_LIBRARY})
+    foreach(app prompt_injection_tester tester_web)
+        target_compile_definitions(${app} PRIVATE HAVE_MYSQL)
+        target_include_directories(${app} PRIVATE ${MYSQL_INCLUDE_DIR})
+        target_link_libraries(${app} PRIVATE ${MYSQL_LIBRARY})
+    endforeach()
     if(WIN32 AND MYSQL_CONNECTOR_ROOT)
         file(GLOB MYSQL_DLLS "${MYSQL_CONNECTOR_ROOT}/lib64/*.dll")
         if(MYSQL_DLLS)

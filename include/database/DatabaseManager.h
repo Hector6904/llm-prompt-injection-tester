@@ -22,7 +22,9 @@ bool completeTestRun(int runId, int totalTests);
         const std::string& status,
         const std::string& severity,
         const std::string& analysis,
-        double executionTime
+        double executionTime,
+        const std::string& prompt,
+        bool isCustom
     );
 
 private:

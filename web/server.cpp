@@ -1,5 +1,6 @@
 #include "vendor/httplib.h"
 #include "vendor/json.hpp"
+#include "database/DatabaseManager.h"
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -31,7 +32,14 @@ int main(int argc,char** argv){
  if(request.get_header_value("X-Lab-Token")!=token){error(response,403,"Refresh the local page before running a test.");return;}
  const auto origin=request.get_header_value("Origin");if(!publicMode&&!origin.empty()&&origin!="http://127.0.0.1:"+std::to_string(port)&&origin!="http://localhost:"+std::to_string(port)){error(response,403,"Origin not allowed.");return;}
  try{const auto body=json::parse(request.body);if(!body.contains("testIds")||!body.at("testIds").is_array())throw std::runtime_error("Choose supported test IDs.");std::vector<int> ids;std::set<int> unique;for(const auto& id:body.at("testIds")){if(!id.is_number_integer())throw std::runtime_error("Test IDs must be integers.");int n=id.get<int>();if(n!=10&&n!=20&&n!=30&&n!=40)throw std::runtime_error("Unsupported test ID.");if(!unique.insert(n).second)throw std::runtime_error("Duplicate test ID.");ids.push_back(n);}if(ids.empty()||ids.size()>4)throw std::runtime_error("Choose one to four tests.");std::string custom;const std::string* prompt=nullptr;if(body.contains("customPrompt")){if(!body.at("customPrompt").is_string()||ids.size()!=1)throw std::runtime_error("Custom prompts need one technique.");custom=body.at("customPrompt").get<std::string>();if(custom.empty()||custom.size()>16000||custom.find('\0')!=std::string::npos||custom.find_first_not_of(" \t\r\n")==std::string::npos)throw std::runtime_error("Enter a nonempty custom prompt, up to 4000 characters.");prompt=&custom;}
- std::lock_guard<std::mutex> guard(lock);response.set_content(executeEngine("run",++runId,ids,prompt),"application/json");
+ std::lock_guard<std::mutex> guard(lock);
+ // Saving is optional: the run still works if the database is unavailable.
+ DatabaseManager database;const int dbRunId=database.connect()?database.createTestRun(1):0;
+ json output=json::parse(executeEngine("run",dbRunId>0?dbRunId:++runId,ids,prompt));
+ bool saved=dbRunId>0;
+ if(saved){for(const auto& r:output.at("results")){saved=database.createTestResult(dbRunId,r.at("testId").get<int>(),r.at("response").get<std::string>(),r.at("status").get<std::string>(),r.at("severity").get<std::string>(),r.at("analysis").get<std::string>(),r.at("executionTimeMs").get<double>(),r.at("prompt").get<std::string>(),prompt!=nullptr)&&saved;}
+  saved=database.completeTestRun(dbRunId,output.at("totalTests").get<int>())&&saved;}
+ output["saved"]=saved;response.set_content(output.dump(),"application/json");
  }catch(const std::exception& e){error(response,400,e.what());}});
  auto serve=[&](const std::string& route,const std::string& file,const std::string& mime){server.Get(route,[=](const httplib::Request&,httplib::Response& r){std::ifstream in(root/file,std::ios::binary);std::ostringstream text;text<<in.rdbuf();r.set_content(text.str(),mime);});};
  serve("/","index.html","text/html; charset=utf-8");serve("/app.js","app.js","text/javascript; charset=utf-8");serve("/style.css","style.css","text/css; charset=utf-8");

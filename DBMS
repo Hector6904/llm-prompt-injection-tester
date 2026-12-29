@@ -51,6 +51,10 @@ CREATE TABLE TEST_RESULTS (
 
     execution_time DECIMAL(6,2),
 
+    prompt TEXT,
+
+    is_custom BOOLEAN NOT NULL DEFAULT FALSE,
+
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (run_id)

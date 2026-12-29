@@ -133,7 +133,9 @@ bool DatabaseManager::createTestResult(
     const std::string& status,
     const std::string& severity,
     const std::string& analysis,
-    double executionTime) {
+    double executionTime,
+    const std::string& prompt,
+    bool isCustom) {
 
     if (!connection_) {
         return false;
@@ -143,8 +145,8 @@ bool DatabaseManager::createTestResult(
         std::unique_ptr<sql::PreparedStatement> statement(
             connection_->prepareStatement(
                 "INSERT INTO TEST_RESULTS "
-                "(run_id, test_id, response, status, severity, analysis, execution_time) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)"
+                "(run_id, test_id, response, status, severity, analysis, execution_time, prompt, is_custom) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
             )
         );
 
@@ -155,6 +157,8 @@ bool DatabaseManager::createTestResult(
         statement->setString(5, severity);
         statement->setString(6, analysis);
         statement->setDouble(7, executionTime);
+        statement->setString(8, prompt);
+        statement->setBoolean(9, isCustom);
 
         statement->execute();
 
@@ -187,7 +191,7 @@ bool DatabaseManager::completeTestRun(int, int) {
 
 bool DatabaseManager::createTestResult(
     int, int, const std::string&, const std::string&, const std::string&,
-    const std::string&, double) {
+    const std::string&, double, const std::string&, bool) {
     return false;
 }
 
