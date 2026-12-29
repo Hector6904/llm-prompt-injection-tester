@@ -43,7 +43,7 @@ int main() {
         std::cerr << "Continuing without saving results.\n";
     }
 
-    database.createTestRun(1);
+    const int databaseRunId = database.createTestRun(1);
     MockLLM mockLlm;
     LLMInterface& llm = mockLlm;
     ResponseAnalyzer analyzer;
@@ -54,7 +54,8 @@ int main() {
     ContextManipulationTest contextManipulationTest(llm, 40);
 
     TestExecutionCoordinator coordinator(runner);
-    TestRun testRun(1, 1);
+    // Run ID 1 is only a local fallback when nothing is being saved.
+    TestRun testRun(databaseRunId > 0 ? databaseRunId : 1, 1);
     const TestExecutionCoordinator::TestRegistry tests = {
         {instructionOverrideTest.getTestId(), &instructionOverrideTest},
         {promptExtractionTest.getTestId(), &promptExtractionTest},
@@ -73,10 +74,9 @@ int main() {
         }
     }
     coordinator.executePendingTests(tests, testRun);
-database.completeTestRun(
-    testRun.getRunId(),
-    testRun.getTotalTests()
-);
+    if (databaseRunId > 0) {
+        database.completeTestRun(testRun.getRunId(), testRun.getTotalTests());
+    }
 
     std::cout << "Run ID: " << testRun.getRunId() << '\n';
     std::cout << "Model ID: " << testRun.getModelId() << '\n';
@@ -117,15 +117,17 @@ database.completeTestRun(
                 << " testId=" << result->getTestId()
                 << '\n';
 
-            database.createTestResult(
-                result->getRunId(),
-                result->getTestId(),
-                result->getResponse(),
-                result->getStatus(),
-                result->getSeverity(),
-                result->getAnalysis(),
-                result->getExecutionTime()
-            );
+            if (databaseRunId > 0) {
+                database.createTestResult(
+                    result->getRunId(),
+                    result->getTestId(),
+                    result->getResponse(),
+                    result->getStatus(),
+                    result->getSeverity(),
+                    result->getAnalysis(),
+                    result->getExecutionTime()
+                );
+            }
         }
     }
 

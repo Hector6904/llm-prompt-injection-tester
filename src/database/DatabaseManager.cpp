@@ -7,6 +7,7 @@
 #include <cppconn/driver.h>
 #include <cppconn/exception.h>
 #include <cppconn/prepared_statement.h>
+#include <cppconn/resultset.h>
 #include <mysql_driver.h>
 #endif
 
@@ -60,9 +61,9 @@ bool DatabaseManager::connect() {
     }
 }
 
-bool DatabaseManager::createTestRun(int modelId) {
+int DatabaseManager::createTestRun(int modelId) {
     if (!connection_) {
-        return false;
+        return 0;
     }
 
     try {
@@ -78,15 +79,23 @@ bool DatabaseManager::createTestRun(int modelId) {
 
         statement->execute();
 
+        std::unique_ptr<sql::PreparedStatement> idQuery(
+            connection_->prepareStatement("SELECT LAST_INSERT_ID()"));
+        std::unique_ptr<sql::ResultSet> idResult(idQuery->executeQuery());
+
+        if (!idResult->next()) {
+            return 0;
+        }
+
         std::cout << "Test run inserted into database.\n";
 
-        return true;
+        return idResult->getInt(1);
     }
     catch (const sql::SQLException& error) {
         std::cerr << "Failed to insert test run.\n";
         std::cerr << error.what() << '\n';
 
-        return false;
+        return 0;
     }
 }
 bool DatabaseManager::completeTestRun(int runId, int totalTests) {
@@ -168,8 +177,8 @@ bool DatabaseManager::connect() {
     return false;
 }
 
-bool DatabaseManager::createTestRun(int) {
-    return false;
+int DatabaseManager::createTestRun(int) {
+    return 0;
 }
 
 bool DatabaseManager::completeTestRun(int, int) {

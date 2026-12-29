@@ -12,7 +12,8 @@ class DatabaseManager {
 public:
     DatabaseManager();
     bool connect();
-    bool createTestRun(int modelId);
+    // Returns the new run ID, or 0 on failure.
+    int createTestRun(int modelId);
 bool completeTestRun(int runId, int totalTests);
     bool createTestResult(
         int runId,
