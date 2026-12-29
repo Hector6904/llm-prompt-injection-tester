@@ -164,11 +164,7 @@ add_custom_command(TARGET tester_web POST_BUILD
 
 # MySQL Connector/C++
 target_include_directories(prompt_injection_tester PRIVATE
-    D:/mysql-connector-c++-26.7.0-winx64/include/jdbc
-)
-
-target_link_directories(prompt_injection_tester PRIVATE
-    D:/mysql-connector-c++-26.7.0-winx64/lib64/vs14
+    /usr/include/mysql-cppconn/jdbc
 )
 
 target_link_libraries(prompt_injection_tester PRIVATE

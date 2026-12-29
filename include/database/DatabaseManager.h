@@ -11,6 +11,8 @@ public:
     DatabaseManager();
     bool connect();
     bool createTestRun(int modelId);
+bool completeTestRun(int runId, int totalTests);
+bool completeTestRun(int modelId);
     bool createTestResult(
         int runId,
         int testId,

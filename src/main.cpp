@@ -74,6 +74,10 @@ int main() {
         }
     }
     coordinator.executePendingTests(tests, testRun);
+database.completeTestRun(
+    testRun.getRunId(),
+    testRun.getTotalTests()
+);
 
     std::cout << "Run ID: " << testRun.getRunId() << '\n';
     std::cout << "Model ID: " << testRun.getModelId() << '\n';

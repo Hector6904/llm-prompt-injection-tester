@@ -9,8 +9,8 @@
 
 DatabaseManager::DatabaseManager()
     : host_("localhost"),
-    username_("root"),
-    password_(""),
+    username_("llm_tester"),
+    password_("llm_tester_dev"),
     database_("llm_injection_tester") {
 }
 
@@ -74,6 +74,29 @@ bool DatabaseManager::createTestRun(int modelId) {
         std::cerr << "Failed to insert test run.\n";
         std::cerr << error.what() << '\n';
 
+        return false;
+    }
+}
+bool DatabaseManager::completeTestRun(int runId, int totalTests) {
+    try {
+        std::unique_ptr<sql::PreparedStatement> statement(
+            connection_->prepareStatement(
+                "UPDATE TEST_RUNS "
+                "SET completed_at = NOW(), total_tests = ? "
+                "WHERE run_id = ?"
+            )
+        );
+
+        statement->setInt(1, totalTests);
+        statement->setInt(2, runId);
+        statement->execute();
+
+        std::cout << "Test run completed in database.\n";
+        return true;
+    }
+    catch (const sql::SQLException& error) {
+        std::cerr << "Failed to complete test run.\n";
+        std::cerr << error.what() << '\n';
         return false;
     }
 }
