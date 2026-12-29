@@ -40,8 +40,7 @@ int main() {
     DatabaseManager database;
 
     if (!database.connect()) {
-        std::cerr << "Could not connect to database.\n";
-        return 1;
+        std::cerr << "Continuing without saving results.\n";
     }
 
     database.createTestRun(1);

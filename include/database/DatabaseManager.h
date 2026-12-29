@@ -4,7 +4,9 @@
 #include <memory>
 #include <string>
 
+#ifdef HAVE_MYSQL
 #include <cppconn/connection.h>
+#endif
 
 class DatabaseManager {
 public:
@@ -12,7 +14,6 @@ public:
     bool connect();
     bool createTestRun(int modelId);
 bool completeTestRun(int runId, int totalTests);
-bool completeTestRun(int modelId);
     bool createTestResult(
         int runId,
         int testId,
@@ -29,7 +30,9 @@ private:
     std::string password_;
     std::string database_;
 
+#ifdef HAVE_MYSQL
     std::unique_ptr<sql::Connection> connection_;
+#endif
 };
 
 #endif

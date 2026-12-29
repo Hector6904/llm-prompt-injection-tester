@@ -2,9 +2,7 @@ build/
 
 /build-sanitize/
 
-<<<<<<< HEAD
 
-=======
 # Visual Studio
 .vs/
 *.user
@@ -25,4 +23,3 @@ cmake_install.cmake
 
 .vs/
 CMakeSettings.json
->>>>>>> a4d1257 (Add MySQL database integration)

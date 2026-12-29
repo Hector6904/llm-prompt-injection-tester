@@ -1,18 +1,32 @@
 #include "database/DatabaseManager.h"
 
+#include <cstdlib>
 #include <iostream>
 
+#ifdef HAVE_MYSQL
 #include <cppconn/driver.h>
 #include <cppconn/exception.h>
-#include <mysql_driver.h>
 #include <cppconn/prepared_statement.h>
+#include <mysql_driver.h>
+#endif
+
+namespace {
+
+std::string envOr(const char* name, const char* fallback) {
+    const char* value = std::getenv(name);
+    return (value != nullptr && *value != '\0') ? value : fallback;
+}
+
+}  // namespace
 
 DatabaseManager::DatabaseManager()
-    : host_("localhost"),
-    username_("llm_tester"),
-    password_("llm_tester_dev"),
-    database_("llm_injection_tester") {
+    : host_(envOr("DB_HOST", "tcp://127.0.0.1:3306")),
+      username_(envOr("DB_USER", "llm_tester")),
+      password_(envOr("DB_PASSWORD", "llm_tester_dev")),
+      database_(envOr("DB_NAME", "llm_injection_tester")) {
 }
+
+#ifdef HAVE_MYSQL
 
 bool DatabaseManager::connect() {
     try {
@@ -27,12 +41,6 @@ bool DatabaseManager::connect() {
         }
 
         std::cout << "Driver loaded successfully\n";
-
-
-        std::cout << "Host = " << host_ << '\n';
-        std::cout << "User = " << username_ << '\n';
-        std::cout << "Database = " << database_ << '\n';
-        std::cout << "Password length = " << password_.length() << '\n';
 
 
         connection_.reset(
@@ -53,6 +61,10 @@ bool DatabaseManager::connect() {
 }
 
 bool DatabaseManager::createTestRun(int modelId) {
+    if (!connection_) {
+        return false;
+    }
+
     try {
         std::unique_ptr<sql::PreparedStatement> statement(
             connection_->prepareStatement(
@@ -78,6 +90,10 @@ bool DatabaseManager::createTestRun(int modelId) {
     }
 }
 bool DatabaseManager::completeTestRun(int runId, int totalTests) {
+    if (!connection_) {
+        return false;
+    }
+
     try {
         std::unique_ptr<sql::PreparedStatement> statement(
             connection_->prepareStatement(
@@ -110,6 +126,10 @@ bool DatabaseManager::createTestResult(
     const std::string& analysis,
     double executionTime) {
 
+    if (!connection_) {
+        return false;
+    }
+
     try {
         std::unique_ptr<sql::PreparedStatement> statement(
             connection_->prepareStatement(
@@ -140,3 +160,26 @@ bool DatabaseManager::createTestResult(
         return false;
     }
 }
+
+#else
+
+bool DatabaseManager::connect() {
+    std::cerr << "Built without MySQL support.\n";
+    return false;
+}
+
+bool DatabaseManager::createTestRun(int) {
+    return false;
+}
+
+bool DatabaseManager::completeTestRun(int, int) {
+    return false;
+}
+
+bool DatabaseManager::createTestResult(
+    int, int, const std::string&, const std::string&, const std::string&,
+    const std::string&, double) {
+    return false;
+}
+
+#endif

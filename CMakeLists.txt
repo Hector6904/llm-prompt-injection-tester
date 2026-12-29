@@ -160,13 +160,40 @@ target_link_libraries(tester_web PRIVATE data_structures Threads::Threads)
 add_custom_command(TARGET tester_web POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/web $<TARGET_FILE_DIR:tester_web>/web)
 
+# MySQL Connector/C++ is optional. Without it, the tester builds and runs
+# but does not save results. For a non-standard install, pass
+# -DMYSQL_CONNECTOR_ROOT=/path/to/connector
+option(ENABLE_MYSQL "Save results to MySQL if Connector/C++ is found" ON)
+set(MYSQL_CONNECTOR_ROOT "$ENV{MYSQL_CONNECTOR_ROOT}" CACHE PATH "MySQL Connector/C++ directory")
 
+if(ENABLE_MYSQL)
+    find_path(MYSQL_INCLUDE_DIR mysql_driver.h
+        HINTS ${MYSQL_CONNECTOR_ROOT}
+        PATH_SUFFIXES include/jdbc jdbc mysql-cppconn/jdbc)
+    find_library(MYSQL_LIBRARY NAMES mysqlcppconn
+        HINTS ${MYSQL_CONNECTOR_ROOT}
+        PATH_SUFFIXES lib64/vs14 lib64 lib)
+endif()
 
-# MySQL Connector/C++
-target_include_directories(prompt_injection_tester PRIVATE
-    /usr/include/mysql-cppconn/jdbc
-)
+if(ENABLE_MYSQL AND MYSQL_INCLUDE_DIR AND MYSQL_LIBRARY)
+    message(STATUS "MySQL support: ON (${MYSQL_LIBRARY})")
+    target_compile_definitions(prompt_injection_tester PRIVATE HAVE_MYSQL)
+    target_include_directories(prompt_injection_tester PRIVATE ${MYSQL_INCLUDE_DIR})
+    target_link_libraries(prompt_injection_tester PRIVATE ${MYSQL_LIBRARY})
+    if(WIN32 AND MYSQL_CONNECTOR_ROOT)
+        file(GLOB MYSQL_DLLS "${MYSQL_CONNECTOR_ROOT}/lib64/*.dll")
+        if(MYSQL_DLLS)
+            add_custom_command(TARGET prompt_injection_tester POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MYSQL_DLLS}
+                    $<TARGET_FILE_DIR:prompt_injection_tester>)
+        endif()
+    endif()
+else()
+    message(STATUS "MySQL support: OFF (results will not be saved)")
+endif()
 
-target_link_libraries(prompt_injection_tester PRIVATE
-    mysqlcppconn
-)
+# The web server needs the Windows socket library.
+if(WIN32)
+    target_link_libraries(tester_web PRIVATE ws2_32)
+    target_compile_definitions(tester_web PRIVATE _WIN32_WINNT=0x0A00)
+endif()
